@@ -1,0 +1,33 @@
+name: Draw contribution range
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["range/**", ".github/workflows/range.yml"]
+
+permissions:
+  contents: write
+
+concurrency: range
+
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: node range/range.mjs platret dist
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # The output branch holds only the two pictures, always as one fresh commit.
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan output
+          git rm -rfq --cached .
+          git add -f dist/range-dark.svg dist/range-light.svg
+          git mv dist/range-dark.svg dist/range-light.svg .
+          git commit -qm "Draw contribution range"
+          git push -f origin output
